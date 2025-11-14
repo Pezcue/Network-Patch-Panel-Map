@@ -8,6 +8,7 @@
         class="port-tile"
         :class="{ empty: isEmpty(port), active: activeSet.has(port) }"
         @click.stop="handlePortClick(port)"
+        @dblclick.stop="handlePortDblClick(port)"
       >
         <div class="port-label">{{ port }}</div>
         <Handle
@@ -40,6 +41,7 @@ const props = defineProps({
   // Optional highlighting + click callback (also allowed via data)
   activePorts: { type: Array, required: false, default: () => [] },
   onPortClick: { type: Function, required: false },
+  onPortDblClick: { type: Function, required: false },
   // Vue Flow will pass a single `data` prop; support that too.
   data: { type: Object, required: false },
 })
@@ -64,6 +66,11 @@ function isEmpty(port) {
 
 function handlePortClick(port) {
   const cb = props.onPortClick || props.data?.onPortClick
+  if (cb && !isEmpty(port)) cb(port)
+}
+
+function handlePortDblClick(port) {
+  const cb = props.onPortDblClick || props.data?.onPortDblClick
   if (cb && !isEmpty(port)) cb(port)
 }
 </script>

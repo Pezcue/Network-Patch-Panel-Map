@@ -7,6 +7,8 @@
     :pan-on-drag="true"
     :selection-on-drag="true"
     @edge-click="onEdgeClick"
+    @node-dblclick="onNodeDblClick"
+    @node-double-click="onNodeDblClick"
     @pane-click="clearHighlights"
   >
     <Background variant="dots" :gap="16" :size="1" />
@@ -259,6 +261,7 @@ panels.forEach((p, idx) => {
       ports: p.ports,
       get activePorts() { return activePorts.value },
       onPortClick: (port) => onPortClick(port),
+      onPortDblClick: (port) => onPortDblClick(port),
     },
     draggable: true,
     selectable: true,
@@ -277,6 +280,7 @@ switches.forEach((s, idx) => {
       ports: s.ports,
       get activePorts() { return activePorts.value },
       onPortClick: (port) => onPortClick(port),
+      onPortDblClick: (port) => onPortDblClick(port),
     },
     draggable: true,
     selectable: true,
@@ -295,6 +299,7 @@ extras.forEach((e, idx) => {
       ports: e.ports,
       get activePorts() { return activePorts.value },
       onPortClick: (port) => onPortClick(port),
+      onPortDblClick: (port) => onPortDblClick(port),
     },
     draggable: true,
     selectable: true,
@@ -369,6 +374,22 @@ function onPortClick(port) {
   setActivePorts([port, ...connected])
 }
 
+function onPortDblClick(port) {
+  const candidates = edges.value.filter(e => e.data?.from === port || e.data?.to === port)
+  if (candidates.length === 0) {
+    clearHighlights()
+    return
+  }
+  // If more than one (rare), pick deterministically by id
+  const chosen = candidates.length === 1
+    ? candidates[0]
+    : candidates.slice().sort((a, b) => String(a.id).localeCompare(String(b.id)))[0]
+  selectedEdgeId.value = chosen.id
+  const a = chosen.data?.from
+  const b = chosen.data?.to
+  if (a && b) setActivePorts([a, b])
+}
+
 function onEdgeClick(event, edge) {
   // Prefer (event, edge); fallback to (custom) { edge }
   if (!edge) edge = event?.edge
@@ -389,6 +410,30 @@ function clearHighlights() {
 // Fit view on mount
 const { fitView } = useVueFlow()
 const selectedEdgeId = ref(null)
+const nodeCycleIndex = new Map()
+
+function onNodeDblClick(event, node) {
+  // Prefer (event, node); fallback to (custom) { node }
+  if (!node) node = event?.node
+  if (!node) return
+  const nodeId = node.id
+  const connected = edges.value.filter(e => e.source === nodeId || e.target === nodeId)
+  if (connected.length === 0) {
+    clearHighlights()
+    return
+  }
+  // Deterministic order (by edge id), then cycle selection per node
+  const ordered = connected.slice().sort((a, b) => String(a.id).localeCompare(String(b.id)))
+  const prevIdx = nodeCycleIndex.get(nodeId) ?? -1
+  const nextIdx = (prevIdx + 1) % ordered.length
+  nodeCycleIndex.set(nodeId, nextIdx)
+  const chosen = ordered[nextIdx]
+  selectedEdgeId.value = chosen.id
+  // Highlight just the two endpoints like clicking the edge
+  const a = chosen.data?.from
+  const b = chosen.data?.to
+  if (a && b) setActivePorts([a, b])
+}
 onMounted(() => {
   requestAnimationFrame(() => fitView({ padding: 0.2 }))
 })
