@@ -1,0 +1,24 @@
+{
+  "name": "panel-node",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:lan": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview",
+    "preview:lan": "vite preview --host"
+  },
+  "dependencies": {
+    "@vue-flow/background": "*",
+    "@vue-flow/controls": "*",
+    "@vue-flow/core": "*",
+    "@vue-flow/minimap": "*",
+    "vue": "^3.4.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.0.0",
+    "vite": "^5.0.0"
+  }
+}
